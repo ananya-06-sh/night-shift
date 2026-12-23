@@ -1,13 +1,32 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { hasFile, read, runDir, workspaceRoot } from './workspace.ts';
+import { accessSync, constants, lstatSync, realpathSync } from 'node:fs';
+import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { agents } from './agents.ts';
 import { runWorkflow, save } from './workflow.ts';
 
+function executable() {
+  const path = process.env.TIRION_EXECUTABLE;
+  const windows = process.platform === 'win32';
+  if (!path || !isAbsolute(path) || (windows && !/^[a-z]:[\\/]/i.test(path)) ||
+      path.split(/[\\/]/).includes('..') ||
+      (windows ? basename(path).toLowerCase() !== 'tirion.exe' : basename(path) !== 'tirion')) {
+    throw new Error('Set TIRION_EXECUTABLE to the absolute path of the trusted Tirion binary');
+  }
+  const file = resolve(path);
+  const info = lstatSync(file);
+  if (!info.isFile() || relative(file, realpathSync.native(file)) !== '' ||
+      (!windows && (info.mode & 0o022) !== 0)) throw new Error('Unsafe Tirion executable');
+  const local = relative(workspaceRoot, file);
+  if (!isAbsolute(local) && !local.startsWith(`..${sep}`)) throw new Error('Unsafe Tirion executable');
+  accessSync(file, constants.X_OK);
+  return file;
+}
+
 export function tirion(prompt: string, dir: string): string {
-  const worker = spawnSync('tirion', ['--mode', 'ask', '--access', 'manual',
+  const worker = spawnSync(executable(), ['--mode', 'ask', '--access', 'manual',
     '--prompt-permission-mode', 'fail-on-ask', '--timeout', '65', '--prompt', '-'], {
-    cwd: dir, input: prompt, encoding: 'utf8', timeout: 75000, maxBuffer: 65536, windowsHide: true,
+    cwd: runDir(dir), shell: false, input: prompt, encoding: 'utf8', timeout: 75000, maxBuffer: 65536, windowsHide: true,
   });
   if (worker.error || worker.status !== 0) {
     throw new Error(`Tirion failed (${worker.error?.name ?? worker.status})`);
@@ -35,13 +54,14 @@ function check(dir: string, multiplier: number, extra?: number[]) {
 }
 
 export async function cycle(dir: string, multiplier = 1, worker = tirion) {
+  dir = runDir(dir);
   const app = join(dir, 'shop.mjs');
   const marker = join(dir, 'v2.json');
   if (!Number.isSafeInteger(multiplier) || multiplier < 1 || multiplier > 36) throw new Error('Invalid multiplier');
-  if (!existsSync(marker)) {
-    if (existsSync(join(dir, 'before.json')) || existsSync(join(dir, 'checkpoint.json'))) throw new Error('Legacy workspace');
+  if (!hasFile(marker)) {
+    if (hasFile(join(dir, 'before.json')) || hasFile(join(dir, 'checkpoint.json'))) throw new Error('Legacy workspace');
     save(marker, JSON.stringify({ multiplier }));
-  } else if (JSON.parse(readFileSync(marker, 'utf8')).multiplier !== multiplier) throw new Error('Round mismatch');
+  } else if (JSON.parse(read(marker)).multiplier !== multiplier) throw new Error('Round mismatch');
   const faults = [
     'price + units + fee + discount',
     `price * units + ${multiplier} * fee + discount`,

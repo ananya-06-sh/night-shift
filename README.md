@@ -1,6 +1,6 @@
 # REHEARSAL 2.0
 
-Node 24.2+ and the existing authenticated Tirion CLI on PATH are required. Use `npm.cmd ci` on Windows, then `npm.cmd run build` and `npm.cmd test`. Tests use disposable fixtures and scripted model replies.
+Node 24.2+ is required. For live runs, set `TIRION_EXECUTABLE` to the absolute path of the authenticated native `tirion.exe` (Windows) or `tirion` binary in a trusted installation outside this checkout. Use the real path, not a symlink or shell wrapper. PATH is not searched. Keep `runs/` private and do not allow concurrent writers to a run. Use `npm.cmd ci` on Windows, then `npm.cmd run build` and `npm.cmd test`. Tests use disposable fixtures and scripted model replies.
 
 - `npm.cmd start` runs one live repair under `runs/cycle-v2-*`.
 - Before `npm.cmd run overnight`, check provider allowance and cost for 36 rounds (108 normal worker invocations; up to 216 with one restart per round). Keep the machine awake and the process running. Each round starts ten minutes apart over six hours, not six hours of continuous inference.

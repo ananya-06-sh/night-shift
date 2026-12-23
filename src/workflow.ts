@@ -1,12 +1,9 @@
 import { AgentWorkflowRunner, type AgentWorkflow, type AgentWorkflowCheckpoint } from '@future-agi/omega-core/workflow';
-import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { hasFile, journalPath, read, runDir, save } from './workspace.ts';
 import { FileOmegaDurableTaskJournalStore } from '@future-agi/omega-core';
 import { basename, join } from 'node:path';
 
-export function save(path: string, data: string) {
-  writeFileSync(`${path}.tmp`, data, { flush: true });
-  renameSync(`${path}.tmp`, path);
-}
+export { save };
 
 const stages = ['detect', 'detective', 'surgeon', 'guardian', 'verify'] as const;
 type Actions = Record<typeof stages[number], () => string | Promise<string>>;
@@ -17,14 +14,15 @@ const graph: AgentWorkflow = {
 };
 
 export async function runWorkflow(dir: string, actions: Actions) {
+  dir = runDir(dir);
   const file = join(dir, 'checkpoint.json');
-  const previous: AgentWorkflowCheckpoint | undefined = existsSync(file)
-    ? JSON.parse(readFileSync(file, 'utf8')) : undefined;
+  const previous: AgentWorkflowCheckpoint | undefined = hasFile(file)
+    ? JSON.parse(read(file)) : undefined;
   if (previous?.completedNodeIds.includes('repair')) throw new Error('Legacy checkpoint');
   if (previous?.phase === 'finished') return;
   const runner = new AgentWorkflowRunner({
     durability: 'sync',
-    journal: { runId: basename(dir), store: new FileOmegaDurableTaskJournalStore(join(dir, 'journal.json')) },
+    journal: { runId: basename(dir), store: new FileOmegaDurableTaskJournalStore(journalPath(dir)) },
     onCheckpoint(checkpoint) {
       if (checkpoint.phase === 'after_superstep' || checkpoint.phase === 'finished') {
         save(file, JSON.stringify(checkpoint));
