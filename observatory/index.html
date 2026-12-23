@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>REHEARSAL — Software has a nightlife.</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header><div class="wrap top">
+    <a class="brand" href="#overview"><svg viewBox="0 0 28 24" width="27" height="24" aria-hidden="true"><path fill="currentColor" d="M0 22 10 2h5L5 22zm8 0L18 2h5L13 22zm8 0 7-14 2.5 5L21 22z"/></svg>REHEARSAL</a>
+    <nav aria-label="Observatory"><a href="#overview">Morning</a><a href="#replay"><span>Repair Studio</span><b>Studio</b></a><a href="#timeline">Timeline</a><a href="#agents" aria-label="Agent evidence"><span>Agent evidence</span><b>Agents</b></a><a href="#trust" aria-label="Trust Center"><span>Trust Center</span><b>Trust</b></a></nav>
+    <a class="button" id="brief" href="#report" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 2h14v16H3zM6 6h8M6 10h8M6 14h4"/></svg>Morning Brief</a>
+  </div></header>
+  <main class="wrap">
+    <p role="status" id="loading">Checking archived evidence…</p>
+    <div id="app" hidden>
+      <section id="opening" aria-label="Morning overview">
+        <div class="poster">
+          <div class="edition">Morning edition &nbsp; / &nbsp; v1 archive</div>
+          <h1>Software<br>has a <svg class="burst" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 0v100M0 50h100M15 15l70 70M15 85l70-70M31 4l38 92M4 31l92 38M4 69l92-38M31 96 69 4"/></svg><br>nightlife<span>.</span></h1>
+          <p>You clock out. <em>We clock in.</em></p>
+          <p class="explanation">An autonomous AI engineering crew that rehearses software failures, repairs them and independently verifies every fix.</p>
+          <div class="invites"><a class="cta" href="#configure">Start a sample rehearsal <span>↗</span></a>
+            <a class="secondary" href="#history">Explore previous results →</a></div>
+          <button id="tour">See how it works <span aria-hidden="true">↓</span></button>
+          <div class="scope">Controlled shop sample only. Testing your own application is not yet supported.</div>
+        </div>
+        <div class="instrument">
+          <svg class="clockArt" viewBox="-290 -250 580 500" aria-hidden="true">
+            <defs>
+              <path id="spark" d="M0-34Q3-3 32 0Q3 3 0 34Q-3 3-32 0Q-3-3 0-34Z"/>
+              <pattern id="stripes" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path stroke="currentColor" stroke-width="3" d="M0 0V6"/></pattern>
+            </defs>
+            <circle cx="-172" cy="125" r="73" fill="url(#stripes)"/>
+            <use href="#spark" transform="translate(-213 -151) scale(1.2)"/>
+            <use href="#spark" transform="translate(-248 -102) scale(.42)"/>
+            <use href="#spark" transform="translate(210 158) scale(.94)"/>
+            <circle cx="195" cy="-133" r="48" class="redFill"/>
+            <circle r="214" fill="currentColor" cx="5" cy="7"/>
+            <circle r="214" class="blueFill" stroke="currentColor" stroke-width="3"/>
+            <g id="ticks"></g>
+            <circle r="151" fill="none" stroke="var(--paper)" opacity=".5"/>
+            <g id="hand"><path d="M-3-152L-7-176H7L3-152Z" class="redFill"/><circle cy="-182" r="16" class="redFill" stroke="currentColor" stroke-width="2"/><circle cy="-182" r="5" fill="var(--paper)"/></g>
+            <g transform="translate(0 -40) rotate(-24)">
+              <defs><pattern id="lunarLines" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 1H5" stroke="var(--paper)" stroke-width="1.4"/></pattern></defs>
+              <circle r="77" fill="url(#lunarLines)" stroke="var(--paper)" stroke-width="1.5"/>
+              <path d="M0-77A77 77 0 0 0 0 77A39 77 0 0 1 0-77Z" fill="var(--paper)"/>
+              <ellipse rx="112" ry="25" fill="none" stroke="var(--paper)" stroke-width="1.6"/>
+              <g id="satellite"><circle r="8" class="redFill" stroke="currentColor" stroke-width="1.5"/></g>
+            </g>
+            <text id="faceTime" y="89" text-anchor="middle"></text><text id="faceRound" y="117" text-anchor="middle"></text>
+          </svg>
+          <div id="dial" role="slider" tabindex="0" aria-label="Overnight clock, select a round" aria-valuemin="1" aria-valuemax="36" aria-describedby="dialHelp"></div>
+          <div id="dialHelp"><button id="earlier" aria-label="Earlier clock round">←</button>Drag clock to explore<button id="later" aria-label="Later clock round">→</button></div>
+        </div>
+      </section>
+      <div class="heading row"><div><h1 id="title" tabindex="-1">Overnight execution</h1><div id="dates"></div></div><span class="archive"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 3h16v4H2zM4 7v10h12V7M8 10h4"/></svg>Archived run <span> / </span> v1</span></div>
+      <div id="journey" hidden>
+        <div class="rail" aria-label="Sample progress"><span>01 Configure</span><span>02 Run</span><span>03 Review</span><span>04 Report</span></div>
+        <a id="journeyBack" href="#history">Previous results →</a>
+        <p id="notice" role="status"></p>
+        <section id="history" hidden><h2>Choose an execution</h2><p>Sample results stay in memory for this server session (latest 25). Private run folders are never listed.</p><div id="saved"></div>
+          <a class="historyLink" href="/?archive=v2#timeline">v2 · Three-agent endurance run · 23 Dec 2026 <span>Explore 36 rounds →</span></a>
+          <a class="historyLink" href="/?archive=v1#timeline">v1 · Historical experiment · 22–23 Dec 2026 <span>Explore 36 rounds →</span></a><div class="invites"><a href="#overview">← Back home</a><a href="#report">Archived Morning Brief</a><a class="cta" href="#configure">Start a sample rehearsal →</a></div></section>
+        <p id="cost">Estimate: about 1–5 minutes. Up to three AI worker invocations, each with a 65-second CLI limit. Token usage and price depend on your provider.</p>
+        <section id="configure" hidden>
+          <h2>Break a disposable checkout.</h2><p>Pick a controlled arithmetic fault. REHEARSAL creates an isolated copy of the sample shop, reproduces the error and asks three workers to repair it. Your own applications and repositories are not supported.</p>
+          <label>Sample fault <select id="fault"></select></label><p id="faultInfo"></p>
+          <details open><summary>What gets tested?</summary><div id="testPlan"></div></details>
+          <p>Detective identifies a failing case. Surgeon proposes a formula. Guardian can veto it or add a sixth test. A separate Node process checks the approved formula against all six orders.</p>
+          <div class="invites"><a href="#overview">← Back home</a><button class="primary" id="prepare">Next: confirm usage →</button></div>
+        </section>
+        <section id="confirm" hidden><h2>Confirm AI usage</h2><p id="confirmChoice"></p><p>The connected AI provider receives the sample code, test values and worker handovers. Usage counts against your provider quota and may incur charges. No automatic retries.</p>
+          <label><input type="checkbox" id="consent"> I agree to use AI for this one sample rehearsal.</label>
+          <div class="invites"><a href="#configure">← Back to configuration</a><button class="primary" id="launch" disabled>Run with AI →</button></div>
+        </section>
+
+        <section id="running" hidden><h2 id="progressTitle"></h2><p>Follow the recorded stages below. Results open automatically when the engine finishes. Leaving this page will not cancel the rehearsal.</p><ol id="steps" aria-live="polite"></ol><a href="#history">← Back to results</a></section>
+        <article id="sampleResult" hidden><div id="sampleBody"></div><div id="sampleActions" class="invites"></div></article>
+      </div>
+      <section id="summary" aria-label="Run summary"></section>
+      <section id="guide" aria-labelledby="how">
+        <div class="edition">A guided repair / Round 02</div>
+        <h2 id="how" tabindex="-1">How REHEARSAL works</h2>
+        <p id="intro">We introduce controlled failures in disposable applications, not live customer software. Follow one checkout calculation from the archived v1 run.</p>
+        <div id="chapters" role="group" aria-label="Walkthrough steps"><button>Reproduce</button><button>Diagnose</button><button>Repair</button><button>Review</button><button>Verify</button></div>
+        <div class="story">
+          <div id="scene" aria-hidden="true"></div>
+          <div class="storyCopy"><div id="storyText" aria-live="polite"></div>
+            <div class="invites"><button id="prior">Back</button><button id="advance"></button></div>
+          </div>
+        </div>
+        <div id="guideNote" class="mono">Five steps explain the method. The v1 log records Detect, Repair and Verify only. Diagnosis and review here are a reading of the numbers, not recorded agent actions.</div>
+      </section>
+      <section id="timeline" aria-label="Execution timeline">
+        <div class="row"><h2>Execution timeline</h2><div class="legend"><span>Round duration</span><span class="selected">Selected</span><a href="#timeline" id="expand">View all rounds ↗</a></div></div>
+        <div class="row mono" id="archiveLinks"><span id="timelineInfo"></span><a href="#history">Change run →</a></div>
+        <div class="scroll" id="plot"><div class="chart"><div id="times"></div><div id="marks" role="group" aria-label="Select round by start time"></div></div></div>
+        <div class="row caption"><div id="readout"></div><span>10 min intervals · UTC</span></div>
+      </section>
+      <section id="ledger" hidden><div class="row"><h2>Round log</h2><a href="#replay">Open selected replay →</a></div><div class="scroll"><table><thead><tr><th>Round</th><th>Start UTC</th><th>End UTC</th><th>Duration</th><th>Attempts</th><th>Checks</th><th>Result</th></tr></thead><tbody id="log"></tbody></table></div></section>
+      <section id="replay">
+        <div class="row"><h2>Repair Studio</h2><div class="pager"><span id="number"></span><button id="prev" aria-label="Previous round">‹</button><button id="next" aria-label="Next round">›</button></div></div>
+        <div id="repairStory"></div><div id="sixth" hidden></div>
+        <div class="split">
+          <div class="work">
+            <div class="row tools"><div id="stages" role="group" aria-label="Recorded stages"><button>Detect</button><i></i><button>Repair</button><i></i><button>Verify</button></div>
+              <div class="transport">
+                <button id="restart" title="Restart replay" aria-label="Restart replay"><svg viewBox="0 0 20 20"><path d="M3 8a7 7 0 1 1 1 6M3 3v5h5"/></svg></button>
+                <button id="back" aria-label="Previous stage" title="Previous stage (←)"><svg viewBox="0 0 20 20"><path d="M5 4v12M15 4 7 10l8 6Z"/></svg></button>
+                <button id="play" title="Play or pause (Space)">Play</button>
+                <button id="forward" aria-label="Next stage" title="Next stage (→)"><svg viewBox="0 0 20 20"><path d="M15 4v12M5 4l8 6-8 6Z"/></svg></button>
+              </div>
+            </div>
+            <input type="range" min="0" max="2" step="1" aria-label="Replay position" id="scrub">
+            <table id="checks"><thead><tr><th>Case</th><th>Expected</th><th>Before</th><th>After</th><th>Result</th></tr></thead><tbody></tbody></table>
+            <div id="message" role="status"></div>
+          </div>
+          <aside><div class="row"><h3>Case inspector</h3><span class="mono" id="caseNumber"></span></div><div id="detail"></div><a href="#agents">Inspect agent evidence →</a></aside>
+        </div>
+      </section>
+      <section id="agents" hidden>
+        <div class="row"><h2>Execution record</h2><a href="#replay">Return to replay →</a></div>
+        <label>Inspect round <select id="roundSelect"></select></label>
+        <div id="record"></div>
+        <h2>Three agents, one repair.</h2>
+        <p id="roleNote">Design reference only. These specialist roles did not participate in the archived v1 run. No v2 handovers are included.</p>
+        <div class="roles" role="group" aria-label="Explore v2 handovers">
+          <button aria-pressed="true"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="24" cy="24" r="17"/><path d="m36 36 18 18M15 24h18M24 15v18"/></svg>Detective</button>
+          <button aria-pressed="false"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M20 12 5 30l15 18M40 12l15 18-15 18M35 7 25 53"/></svg>Surgeon</button>
+          <button aria-pressed="false"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 5 53 14v12Q52 46 30 55 8 46 7 26V14ZM20 30l7 7 14-15"/></svg>Guardian</button>
+        </div>
+        <div id="handover" aria-live="polite"></div>
+        <details><summary>01　Detect</summary><p>Run the controlled fault against five arithmetic cases and record the mismatch.</p></details>
+        <details><summary>02　Detective</summary><p>Diagnose the faulty operations and cite an actual failing case. No patch is requested.</p></details>
+        <details><summary>03　Surgeon</summary><p>Use the diagnosis and test evidence to propose one constrained arithmetic expression.</p></details>
+        <details><summary>04　Guardian</summary><p>Inspect the proposal and original evidence without the diagnosis. Approve or reject, identify risk and suggest a new boundary case.</p></details>
+        <details><summary>05　Verify</summary><p>A separate Node process checks the approved change against the original cases and the additional test.</p></details>
+      </section>
+      <article id="report" hidden aria-label="Morning Brief">
+        <div class="reportTools invites"><button id="print">Print / Save as PDF</button><a id="markdown" download="rehearsal-morning-brief.md">Download Markdown ↓</a></div>
+        <div class="leadStory">
+          <div><div class="edition">01 / Executive summary</div><h2 id="headline"></h2><p id="overviewText"></p></div>
+          <svg viewBox="0 0 200 160" aria-hidden="true"><circle cx="105" cy="80" r="73" class="blueFill"/><path fill="var(--paper)" d="M100 24a56 56 0 1 0 55 77Q81 121 100 24"/><use href="#spark" transform="translate(158 42) scale(.87)" class="redFill"/><ellipse cx="104" cy="80" rx="99" ry="22" transform="rotate(-22 104 80)" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        </div>
+        <section><h2>Execution results</h2><div id="results"></div></section>
+        <section><h2>Repairs performed</h2><p>Groups are inferred from the five recorded outputs per round. Select an example to see the calculation in Repair Studio.</p><div id="groups"></div></section>
+        <section><h2>Agent contributions</h2><p id="agentSummary">Omega coordinated detection, repair and verification. Tirion proposed a replacement arithmetic expression. A separate Node process checked the result. This v1 export has no transcripts or individual Detective, Surgeon or Guardian records.</p><a href="#agents">Inspect execution records →</a></section>
+        <section><h2>Outstanding issues</h2><p id="outstanding"></p></section>
+        <section><h2>Verification evidence</h2><div id="proof"></div><p>Expected total = price × units + round × fee − discount. The repair worker saw the same cases used for verification. The browser checks the exported values, not the original source patches.</p><code>Source: submission/overnight.json</code><div class="invites"><a href="#trust">Review methodology →</a><a href="overnight.json" download>Download evidence ↓</a></div></section>
+      </article>
+      <section id="trust" hidden>
+        <div class="row"><h2>Archive consistency</h2><a href="overnight.json" download>Download evidence ↓</a></div>
+        <div id="audit"></div>
+        <h2>Security boundaries</h2>
+        <p>The loopback server serves only approved assets, sanitized history and controlled sample actions. A separate confirmation is required for every live AI run. The engine sends shop evidence to your provider. Raw conversations, logs and local files are not served.</p>
+        <details><summary>What the viewer checks before showing results</summary><p>Each execution must have a distinct ID, fit its scheduled slot and report a successful verification. The viewer recalculates every expected value, compares all five outputs per round, then reconciles durations and counts with the summary. This is a consistency check, not a security certification.</p></details>
+        <h2>Scope and limitations</h2>
+        <p>Six controlled arithmetic fault patterns with varying fee multipliers, not 36 unrelated production defects. The repair worker saw the same five cases used by the separate verification process. This was not a blind evaluation.</p>
+        <p>The six-hour window includes scheduled gaps. Round duration is wall time, not model inference time. Crash recovery was tested separately, not exercised by this run.</p>
+        <h2>Provenance</h2><p>Source: <code>submission/overnight.json</code>. This viewer recomputes expected totals and compares recorded outputs, timings and counts. It does not rerun patches or authenticate the origin of this file.</p>
+        <p>The archived summary describes checkpoint and journal checks. Raw journals, prompts, patches, credentials and v2 worker records are not part of the export. Replay steps show recorded outcomes, not measured stage timings.</p>
+      </section>
+      <footer class="row"><span>REHEARSAL / Controlled shop samples</span><a href="#trust">Evidence &amp; methodology →</a></footer>
+    </div>
+  </main>
+</body>
+</html>

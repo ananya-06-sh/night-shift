@@ -3,6 +3,7 @@ import { hasFile, read, runDir, workspaceRoot } from './workspace.ts';
 import { accessSync, constants, lstatSync, realpathSync } from 'node:fs';
 import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { agents } from './agents.ts';
+import { recordFailure } from './workerFailure.ts';
 import { runWorkflow, save } from './workflow.ts';
 
 function executable() {
@@ -24,12 +25,22 @@ function executable() {
 }
 
 export function tirion(prompt: string, dir: string): string {
-  const worker = spawnSync(executable(), ['--mode', 'ask', '--access', 'manual',
+  dir = runDir(dir);
+  const started = performance.now();
+  let binary: string;
+  try { binary = executable(); }
+  catch (error) {
+    recordFailure(dir, started);
+    if (error instanceof Error && (error.message.startsWith('Set TIRION_EXECUTABLE') || error.message === 'Unsafe Tirion executable')) throw error;
+    throw new Error('Tirion executable unavailable');
+  }
+  const worker = spawnSync(binary, ['--mode', 'ask', '--access', 'manual',
     '--prompt-permission-mode', 'fail-on-ask', '--timeout', '65', '--prompt', '-'], {
-    cwd: runDir(dir), shell: false, input: prompt, encoding: 'utf8', timeout: 75000, maxBuffer: 65536, windowsHide: true,
+    cwd: dir, shell: false, input: prompt, encoding: 'utf8', timeout: 75000, maxBuffer: 65536, windowsHide: true,
   });
   if (worker.error || worker.status !== 0) {
-    throw new Error(`Tirion failed (${worker.error?.name ?? worker.status})`);
+    recordFailure(dir, started, worker);
+    throw new Error('Tirion worker failed');
   }
   return worker.stdout.trim();
 }

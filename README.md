@@ -1,5 +1,15 @@
 # REHEARSAL 2.0
 
+## Local observatory
+
+Run `node observatory/serve.mjs` from this checkout, then open `http://127.0.0.1:4173/`. The archive works offline with Node 24.2+; no CDN, worker or credentials are required to browse. Stop the server with Ctrl+C in its own terminal after any live sample finishes.
+
+For a live sample, install the locked dependencies and set `TIRION_EXECUTABLE` as described below **before** launching the server. Start a sample rehearsal → choose a controlled checkout fault → review usage → confirm one AI run. Only a confirmed sample contacts the provider. Each submission runs once with up to three workers; check Previous results before resubmitting after a connection failure. The local viewer retains the latest 25 sanitized outcomes in memory until restart. Private files stay in `runs/` and are not exposed as routes. Use a trusted local machine; other local processes can access loopback. Arbitrary applications, uploads and custom commands are not supported.
+
+Select a timeline mark or use the arrow keys on the timeline to change rounds. Select a case to inspect its arithmetic. Use Play, the stage controls, or the scrubber to replay recorded results. See how it works walks through archived round 02. Morning Brief opens a report you can print, save as PDF through your browser, or download as Markdown. The archive is v1; the v2 agent descriptions are architecture notes, not recorded handovers. Run `node --test tests/observatory.test.mjs tests/sample.test.mjs` for offline archive, report and sample API checks.
+
+## Live workflow
+
 Node 24.2+ is required. For live runs, set `TIRION_EXECUTABLE` to the absolute path of the authenticated native `tirion.exe` (Windows) or `tirion` binary in a trusted installation outside this checkout. Use the real path, not a symlink or shell wrapper. PATH is not searched. Keep `runs/` private and do not allow concurrent writers to a run. Use `npm.cmd ci` on Windows, then `npm.cmd run build` and `npm.cmd test`. Tests use disposable fixtures and scripted model replies.
 
 - `npm.cmd start` runs one live repair under `runs/cycle-v2-*`.
