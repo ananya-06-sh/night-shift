@@ -12,7 +12,7 @@
     "overnight": "node src/overnight.ts",
     "build": "tsc",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/*.test.ts",
+    "test": "node --test --test-concurrency=1 tests/*.test.ts",
     "omega": "omega"
   },
   "devDependencies": {

@@ -17,7 +17,9 @@ export function attempt(dir: string, multiplier: number) {
     });
     if (child.status === 0) return { verified: true, tries };
     // A rejected candidate needs investigation, not another replay of the same patch.
-    if (existsSync(join(dir, 'after.json'))) return { verified: false, tries };
+    if (existsSync(join(dir, 'after.json')) || existsSync(join(dir, 'rejected.json'))) {
+      return { verified: false, tries };
+    }
   }
   return { verified: false, tries: 2 };
 }
@@ -56,13 +58,12 @@ async function supervise(root: string) {
 if (import.meta.main) {
   const [, , mode, dir, value] = process.argv;
   if (mode === 'child') {
-    const result = await cycle(dir, Number(value));
+    await cycle(dir, Number(value));
     const report = JSON.parse(readFileSync(join(dir, 'after.json'), 'utf8'));
     if (!report.passed) throw new Error('Missing verification');
-    if (result) save(join(dir, 'omega.json'), JSON.stringify({ id: result.id, status: result.status }));
-  } else if (mode === 'resume' && /^night-[a-zA-Z0-9]{6}$/.test(dir) && existsSync(join('runs', dir, 'schedule.json'))) {
+  } else if (mode === 'resume' && /^night-v2-[a-zA-Z0-9]{6}$/.test(dir) && existsSync(join('runs', dir, 'schedule.json'))) {
     await supervise(join('runs', dir));
   } else if (!mode) {
-    await supervise(mkdtempSync('runs/night-'));
-  } else throw new Error('Expected resume night-XXXXXX');
+    await supervise(mkdtempSync('runs/night-v2-'));
+  } else throw new Error('Expected resume night-v2-XXXXXX');
 }

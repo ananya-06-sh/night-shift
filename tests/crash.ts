@@ -1,16 +1,8 @@
-import { runWorkflow } from '../src/workflow.ts';
-import { join } from 'node:path';
-import { writeFileSync } from 'node:fs';
+import { cycle } from '../src/cycle.ts';
 
-const dir = process.argv[2];
-await runWorkflow(dir, {
-  detect() {
-    writeFileSync(join(dir, 'detected'), 'once', { flag: 'wx' });
-    return 'red';
-  },
-  repair() {
-    process.kill(process.pid, 'SIGKILL');
-    throw new Error('unexpected survival');
-  },
-  verify: () => 'unreachable',
+await cycle(process.argv[2], 1, prompt => {
+  if (prompt.startsWith('You are DETECTIVE')) return JSON.stringify({ rootCause: 'Wrong arithmetic', failingCase: 0 });
+  if (prompt.startsWith('You are SURGEON')) return JSON.stringify({ expression: 'price * units + fee - discount' });
+  process.kill(process.pid, 'SIGKILL');
+  throw new Error('unexpected survival');
 });

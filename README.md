@@ -1,11 +1,11 @@
-# REHEARSAL
+# REHEARSAL 2.0
 
-Node 24.2+ and the existing authenticated Tirion CLI on PATH are required. Use `npm.cmd ci` on Windows, then `npm.cmd run build` and `npm.cmd test`. The tests use disposable fixtures and do not require model calls.
+Node 24.2+ and the existing authenticated Tirion CLI on PATH are required. Use `npm.cmd ci` on Windows, then `npm.cmd run build` and `npm.cmd test`. Tests use disposable fixtures and scripted model replies.
 
-- `npm.cmd start` runs one live repair under `runs/cycle-*`.
-- `npm.cmd run overnight` starts 36 scheduled rounds over six hours. Keep the machine awake and the process running. The first line identifies the `night-*` directory and UTC start/end times.
-- If the supervisor stops, confirm no other copy is running, then use `npm.cmd run overnight -- resume night-XXXXXX` with the original directory name. Never run two supervisors against the same directory. The original deadline remains in effect; missed rounds are not counted as successful.
+- `npm.cmd start` runs one live repair under `runs/cycle-v2-*`.
+- Before `npm.cmd run overnight`, check provider allowance and cost for 36 rounds (108 normal worker invocations; up to 216 with one restart per round). Keep the machine awake and the process running. Each round starts ten minutes apart over six hours, not six hours of continuous inference.
+- If stopped, confirm no other supervisor is active, then use `npm.cmd run overnight -- resume night-v2-XXXXXX` with the printed directory name. The original deadline remains in effect. The `submission/` artifacts document v1, not this workflow.
 
-Omega core 1.5.0 executes detect → repair → verify. Each round has a file journal, an atomically replaced `checkpoint.json`, and independent before/after checks. A failed child gets at most one restart unless verification already produced a report. Check `result.json` per round and `summary.json` at the end. A crash before the proposal is saved may repeat a model request. The sample patch is replayable; no arbitrary model program is accepted.
+Omega core 1.5.0 runs five sequential tool stages with a file journal and synchronous checkpoints. Detect reproduces one of six shop arithmetic faults. Detective diagnoses a failing case. Surgeon receives that diagnosis and proposes an arithmetic expression. Guardian independently sees the original evidence and proposal, not the diagnosis, and returns a verdict, regression risk and new boundary case. Each role starts a separate headless Tirion process in Ask mode with manual access and fail-on-ask. Only validated JSON is handed off. The runner applies approved expressions only to the disposable sample. A separate Node process must pass all five original cases and Guardian's extra case against a deterministic oracle.
 
-Tirion receives the broken shop calculation and failing cases over stdin in Ask mode with manual access and fail-on-ask. It proposes an arithmetic expression, not filesystem changes. The runner applies it only to a disposable sample and checks five cases in a separate Node process. The soak varies six fault patterns and fee multipliers. It measures scheduled reliability, not six hours of continuous inference. Avoid sharing raw journals or session files.
+Each worker has a 65-second CLI timeout and a 75-second process limit. A child has four minutes and at most one restart per scheduled round. A veto or failed check stops the round. Completed role responses are cached; interruption before persistence may repeat a model request. Keep journals and model responses private. Check `result.json` per scheduled round and `summary.json` at the end.
