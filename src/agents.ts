@@ -38,7 +38,7 @@ export function agents(dir: string, worker: Worker, broken: string, multiplier: 
     let value;
     try {
       value = JSON.parse(raw);
-      const keys = Object.keys(value).sort().join(',');
+      const keys = Object.keys(value).sort((a, b) => a.localeCompare(b, 'en')).join(',');
       const evidence = context().evidence;
       const index = value.failingCase;
       const extra = value.additionalTest;

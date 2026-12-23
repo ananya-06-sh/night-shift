@@ -2,22 +2,37 @@ import { brief, clock, duration, explainRound, inspect, pad, seconds } from './e
 
 import { journey, pages } from './journey.js';
 
+// Build DOM nodes without interpreting execution data as HTML.
+function h(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+  node.append(...children.flat(Infinity).map(value => value instanceof Node ? value : String(value)));
+  return node;
+}
+function svg(tag, attrs, ...children) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+  node.append(...children);
+  return node;
+}
+
 const $ = selector => document.querySelector(selector);
 const stages = [...document.querySelectorAll('#stages button')];
 const names = ['Detect', 'Repair', 'Verify'];
 const date = time => new Date(time).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
-const success = '<span class="ok">✓ Verified</span>';
+const success = () => h("span", {class:"ok"}, "✓ Verified");
 const titles = { ...pages, report: 'Morning Brief', overview: 'Morning overview', timeline: 'Overnight timeline', replay: 'Repair Studio', agents: 'Agent evidence', trust: 'Trust Center' };
 
 // One turn represents the scheduled window. Every sixth spoke marks an hour.
 function nightClock({ rows, start, end }, choose) {
   const dial = $('#dial');
   const angle = r => 360 * (r.from - start) / (end - start);
-  $('#ticks').innerHTML = rows.map((r, i) => {
+  $('#ticks').replaceChildren(...rows.map((r,i) => {
     const a = angle(r);
-    const label = i % 6 ? '' : `<text transform="translate(0 -137) rotate(${-a})" y="5" text-anchor="middle">${clock(r.from).slice(0,5)}</text>`;
-    return `<g transform="rotate(${a})"><path d="M0-201V${i % 6 ? -180 : -159}" stroke="var(--paper)" stroke-width="${i % 6 ? 3 : 6}"/>${label}</g>`;
-  }).join('');
+    const group = svg('g', {transform:`rotate(${a})`}, svg('path', {d:`M0-201V${i % 6 ? -180 : -159}`, stroke:'var(--paper)', 'stroke-width':i % 6 ? 3 : 6}));
+    if (!(i % 6)) group.append(svg('text', {transform:`translate(0 -137) rotate(${-a})`, y:5, 'text-anchor':'middle'}, clock(r.from).slice(0,5)));
+    return group;
+  }));
   function point(event) {
     const rect = dial.getBoundingClientRect();
     const x = event.clientX - rect.left - rect.width / 2;
@@ -104,8 +119,8 @@ function walkthrough({ rows, cases }, openReplay) {
     current = i;
     const [title, body, label, result] = steps[i];
     chapters.forEach((button, j) => button.setAttribute('aria-pressed', i === j));
-    $('#scene').innerHTML = `<div class="mono">${label}</div><strong>${result}</strong><div class="frames">${steps.map((_, j) => `<i class="${j <= i ? 'lit' : ''}"></i>`).join('')}</div>`;
-    $('#storyText').innerHTML = `<div class="mono">Step ${i + 1} of 5</div><h3>${title}</h3><p>${body}</p>`;
+    $('#scene').replaceChildren(h('div',{class:'mono'},label),h('strong',{},result),h('div',{class:'frames'},steps.map((_,j)=>h('i',{class:j<=i?'lit':''}))));
+    $('#storyText').replaceChildren(h('div',{class:'mono'},`Step ${i+1} of 5`),h('h3',{},title),h('p',{},body));
     $('#prior').disabled = !i;
     $('#advance').textContent = i === 4 ? 'Open round 02 in Studio →' : `Next: ${chapters[i + 1].textContent} →`;
   }
@@ -126,7 +141,7 @@ function morningReport(run, openReplay) {
   $('#markdown').href = URL.createObjectURL(new Blob([brief(run)], { type: 'text/markdown;charset=utf-8' }));
   $('#headline').textContent = `${m.passed} repairs verified. ${m.failedBefore} mismatches resolved.`;
   $('#overviewText').textContent = `Every ten minutes for ${(end - start) / 3600000} hours, the system tackled a controlled checkout failure in a disposable shop application. The rounds took ${duration(m.roundTimeMs)} in total, excluding scheduled gaps.`;
-  $('#results').innerHTML = [[m.firstAttemptPasses,'First-attempt passes'],[m.failed,'Failed rounds'],[m.missed,'Missed rounds']].map(([n, label]) => `<div><strong>${n}</strong>${label}</div>`).join('');
+  $('#results').replaceChildren(...[[m.firstAttemptPasses,'First-attempt passes'],[m.failed,'Failed rounds'],[m.missed,'Missed rounds']].map(([n,label])=>h('div',{},h('strong',{},n),label)));
   const groups = new Map();
   for (const r of rows) {
     const { label } = explainRound(r, cases);
@@ -135,13 +150,13 @@ function morningReport(run, openReplay) {
     group.count++;
     group.fixed += r.afterCount - r.beforeCount;
   }
-  $('#groups').innerHTML = [...groups].map(([label, g]) => `<div><b>${label}</b><span>${g.count} rounds · ${g.fixed} corrections</span><button data-round="${g.example}">Round ${pad(g.example)} ↗</button></div>`).join('');
+  $('#groups').replaceChildren(...[...groups].map(([label,g])=>h('div',{},h('b',{},label),h('span',{},`${g.count} rounds · ${g.fixed} corrections`),h('button',{'data-round':g.example},`Round ${pad(g.example)} ↗`))));
   $('#groups').onclick = e => {
     const button = e.target.closest('button');
     if (button) openReplay(Number(button.dataset.round) - 1);
   };
   $('#outstanding').textContent = `${m.failedAfter} failed checks remained. ${v2 ? 'Guardian added one case per round after the proposal. ' : ''}This controlled exercise did not establish production reliability or test crash recovery.`;
-  $('#proof').innerHTML = [['Before',m.passedBefore],['After',m.passedAfter]].map(([label, n]) => `<div><b>${label}</b><span><i style="width:${100 * n / total}%"></i></span><code>${n} / ${total}</code></div>`).join('');
+  $('#proof').replaceChildren(...[['Before',m.passedBefore],['After',m.passedAfter]].map(([label,n])=>h('div',{},h('b',{},label),h('span',{},h('i',{style:`width:${100*n/total}%`})),h('code',{},`${n} / ${total}`))));
 }
 
 function mount(run) {
@@ -179,13 +194,13 @@ function mount(run) {
   $('.edition').textContent = `Morning edition / ${date(end).split(',')[0]} / v${version} archive`;
   morningReport(run, openReplay);
   $('#brief').hidden = false;
-  $('#summary').innerHTML = stats.map(([value, label]) => `<div><strong>${value}</strong> ${label}</div>`).join('');
+  $('#summary').replaceChildren(...stats.map(([value,label])=>h('div',{},h('strong',{},value),' '+label)));
   $('#timeline .caption > span').textContent = `${run.verifiedChecks}/${run.verifiedChecks} checks passed · ${duration(m.roundTimeMs)} active · 10 min intervals · UTC`;
-  $('#audit').innerHTML = [
+  $('#audit').replaceChildren(...[
     ['Distinct Omega executions', `${rows.length} / ${rows.length}`], ['First-attempt passes', `${m.firstAttemptPasses} / ${rows.length}`],
     ['Failed / missed rounds', `${m.failed} / ${m.missed}`], ['Checks before → after', `${m.passedBefore} → ${m.passedAfter} of ${total}`],
     ...(v2 ? [['Guardian additions', `${m.guardianPassed} / ${rows.length}`]] : []), ['Expected totals recomputed', `${run.verifiedChecks} / ${run.verifiedChecks}`], ['Summed round durations', seconds(m.roundTimeMs)],
-  ].map(([k, v]) => `<div class="row"><span>${k}</span><code>${v}</code></div>`).join('');
+  ].map(([k,v])=>h('div',{class:'row'},h('span',{},k),h('code',{},v))));
 
   const handovers = [
     ['Broken sample + five cases', 'Root cause and a failing case index', 'Surgeon'],
@@ -203,21 +218,20 @@ function mount(run) {
       `Approved · extra order [${r.guardian.additionalTest.join(', ')}] → ${r.guardian.actual} (expected ${r.guardian.expected})`,
     ] : [];
     roles.forEach((button, j) => button.setAttribute('aria-pressed', i === j));
-    $('#handover').innerHTML = handovers[i].map((text, j) =>
-      `<div><b>${v2 && j === 1 ? 'Recorded contribution' : ['Receives','Returns','Next'][j]}</b>${v2 && j === 1 ? evidence[i] : text}</div>`).join('');
+    $('#handover').replaceChildren(...handovers[i].map((text,j)=>h('div',{},h('b',{},v2 && j===1?'Recorded contribution':['Receives','Returns','Next'][j]),v2 && j===1?evidence[i]:text)));
   }
   roles.forEach((button, i) => button.onclick = () => showRole(i));
   showRole(0);
 
   const max = Math.max(...rows.map(r => r.ms));
-  $('#times').innerHTML = Array.from({ length: 7 }, (_, i) => `<span>${clock(start + i * 3600000).slice(0, 5)}</span>`).join('');
-  $('#marks').innerHTML = rows.map(r => `<button style="left:${100 * (r.from - start) / (end - start)}%;--height:${100 * r.ms / max}%;--width:${100 * r.ms / 600000}%" aria-label="Round ${r.round}, ${clock(r.from)} UTC, ${seconds(r.ms)}, verified"><i></i></button>`).join('');
-  $('#roundSelect').innerHTML = rows.map((r, i) => `<option value="${i}">${pad(r.round)} · ${clock(r.from)} UTC</option>`).join('');
-  $('#log').innerHTML = rows.map(r => `<tr><td><button>Round ${pad(r.round)}</button></td><td>${clock(r.from)}</td><td>${clock(r.to)}</td><td>${seconds(r.ms)}</td><td>${r.tries}</td><td>${r.beforeCount} → ${r.afterCount} / 5${v2 ? ' + 1 extra' : ''}</td><td>${success}</td></tr>`).join('');
+  $('#times').replaceChildren(...Array.from({length:7},(_,i)=>h('span',{},clock(start+i*3600000).slice(0,5))));
+  $('#marks').replaceChildren(...rows.map(r=>h('button',{style:`left:${100*(r.from-start)/(end-start)}%;--height:${100*r.ms/max}%;--width:${100*r.ms/600000}%`,'aria-label':`Round ${r.round}, ${clock(r.from)} UTC, ${seconds(r.ms)}, verified`},h('i'))));
+  $('#roundSelect').replaceChildren(...rows.map((r,i)=>h('option',{value:i},`${pad(r.round)} · ${clock(r.from)} UTC`)));
+  $('#log').replaceChildren(...rows.map(r=>h('tr',{},h('td',{},h('button',{},`Round ${pad(r.round)}`)),...[clock(r.from),clock(r.to),seconds(r.ms),r.tries,`${r.beforeCount} → ${r.afterCount} / 5${v2?' + 1 extra':''}`].map(v=>h('td',{},v)),h('td',{},success()))));
   const marks = [...document.querySelectorAll('#marks button')];
   const log = [...document.querySelectorAll('#log tr')];
   function readout(r) {
-    $('#readout').innerHTML = `<b>Round ${pad(r.round)}</b><span>${clock(r.from)} – ${clock(r.to)}</span><span>${seconds(r.ms)}</span>${success}`;
+    $('#readout').replaceChildren(h('b',{},`Round ${pad(r.round)}`),h('span',{},`${clock(r.from)} – ${clock(r.to)}`),h('span',{},seconds(r.ms)),success());
   }
   marks.forEach((mark, i) => {
     mark.onfocus = () => readout(rows[i]);
@@ -254,41 +268,37 @@ function mount(run) {
     render();
     centerRound();
     showRole(roleIndex);
+    const record = [h('p',{class:'mono'},r.omegaExecutionId),h('p',{},`${clock(r.from)} – ${clock(r.to)} UTC · ${seconds(r.ms)} · Attempts: ${r.tries} · Omega: ${r.omegaStatus}`)];
     if (v2) {
-      $('#record').innerHTML = `<p class="mono">${r.omegaExecutionId}</p>
-        <p>${clock(r.from)} – ${clock(r.to)} UTC · ${seconds(r.ms)} · Attempts: ${r.tries} · Omega: ${r.omegaStatus}</p>
-        ${r.stages.map(s=>`<div class="row stageTime"><b>${s.name}</b><span>${clock(s.startedUtc)} – ${clock(s.endedUtc)} UTC</span><code>${seconds(Date.parse(s.endedUtc)-Date.parse(s.startedUtc))}</code></div>`).join('')}
-        <p class="ok">Verified · Five original orders and Guardian’s additional order passed.</p>`;
+      $('#record').replaceChildren(...record,...r.stages.map(s=>h('div',{class:'row stageTime'},h('b',{},s.name),h('span',{},`${clock(s.startedUtc)} – ${clock(s.endedUtc)} UTC`),h('code',{},seconds(Date.parse(s.endedUtc)-Date.parse(s.startedUtc))))),h('p',{class:'ok'},'Verified · Five original orders and Guardian’s additional order passed.'));
       return;
     }
-    $('#record').innerHTML = `<p class="mono">${r.omegaExecutionId}</p>
-      <p>${clock(r.from)} – ${clock(r.to)} UTC · ${seconds(r.ms)} · Attempts: ${r.tries} · Omega: ${r.omegaStatus}</p>
-      <details open><summary>Detect · ${cases.length - r.beforeCount} mismatches</summary><p>Expected: <code>${r.expected.join(' / ')}</code><br>Observed: <code>${r.before.join(' / ')}</code></p></details>
-      <details><summary>Repair · Tirion</summary><p>One arithmetic expression was proposed for the controlled shop sample. The archive records results, not the expression, prompt or worker reasoning.</p></details>
-      <details><summary>Verify · ${r.afterCount} of 5 passed</summary><p>Recorded after repair: <code>${r.after.join(' / ')}</code>. A separate Node process checked the same five inputs.</p></details>`;
+    $('#record').replaceChildren(...record,
+      h('details',{open:''},h('summary',{},`Detect · ${cases.length-r.beforeCount} mismatches`),h('p',{},'Expected: ',h('code',{},r.expected.join(' / ')),h('br'),'Observed: ',h('code',{},r.before.join(' / ')))),
+      h('details',{},h('summary',{},'Repair · Tirion'),h('p',{},'One arithmetic expression was proposed for the controlled shop sample. The archive records results, not the expression, prompt or worker reasoning.')),
+      h('details',{},h('summary',{},`Verify · ${r.afterCount} of 5 passed`),h('p',{},'Recorded after repair: ',h('code',{},r.after.join(' / ')),'. A separate Node process checked the same five inputs.')));
   }
 
   function detail() {
     const r = rows[index], [p, u, f, d] = cases[selected] ?? r.guardian.additionalTest;
     if (v2 && selected === 5) {
       $('#caseNumber').textContent = '06 / 06';
-      $('#repairStory').innerHTML = `<div><h3>Guardian’s additional order</h3><p>Guardian proposed this case after reviewing the correction. There is no before value.</p></div><div><b>Independent check</b><p>Expected ${r.guardian.expected}. The separate process returned ${r.guardian.actual}.</p></div>`;
-      $('#detail').innerHTML = `<p>Price ${p} · Units ${u} · Fee ${f} · Discount ${d}</p><div class="formula">${p} × ${u} + ${r.round} × ${f} − ${d} = ${r.guardian.expected}</div><div class="row">After repair <code class="ok">${r.guardian.actual}</code></div>`;
+      $('#repairStory').replaceChildren(h('div',{},h('h3',{},'Guardian’s additional order'),h('p',{},'Guardian proposed this case after reviewing the correction. There is no before value.')),h('div',{},h('b',{},'Independent check'),h('p',{},`Expected ${r.guardian.expected}. The separate process returned ${r.guardian.actual}.`)));
+      $('#detail').replaceChildren(h('p',{},`Price ${p} · Units ${u} · Fee ${f} · Discount ${d}`),h('div',{class:'formula'},`${p} × ${u} + ${r.round} × ${f} − ${d} = ${r.guardian.expected}`),h('div',{class:'row'},'After repair ',h('code',{class:'ok'},r.guardian.actual)));
       return;
     }
     const expected = r.expected[selected], before = r.before[selected], delta = before - expected;
     const pattern = explainRound(r, cases);
     const failure = delta ? `The shop returned ${before} instead of ${expected} (${Math.abs(delta)} too ${delta > 0 ? 'high' : 'low'}).` : `This case already matched ${expected}. Other orders exposed the error.`;
     const change = delta ? `The total changed from ${before} to ${r.after[selected]}.` : `The total stayed at ${expected}.`;
-    $('#repairStory').innerHTML = `<div><div class="mono">Disposable shop / Case ${pad(selected + 1)}</div><h3>${pattern.label}</h3><p>${failure} ${pattern.reason}</p></div>
-      <div><b>${['Pricing rule','What changed','How it was verified'][step]}</b><p>${step ? change : 'Multiply price by units, add the scaled fee once per order and subtract the discount once.'} ${step === 2 ? (v2 ? 'A separate Node process checked five original orders and one Guardian test. All six matched.' : 'A separate Node process checked the original orders. All five matched.') : step === 1 && !v2 ? 'The archive contains outputs, not a source diff.' : ''}</p></div>
-      <small>Explanation inferred from recorded outputs, not an agent transcript. Select a case below to inspect the numbers.</small>`;
+    $('#repairStory').replaceChildren(h('div',{},h('div',{class:'mono'},`Disposable shop / Case ${pad(selected+1)}`),h('h3',{},pattern.label),h('p',{},`${failure} ${pattern.reason}`)),
+      h('div',{},h('b',{},['Pricing rule','What changed','How it was verified'][step]),h('p',{},`${step ? change : 'Multiply price by units, add the scaled fee once per order and subtract the discount once.'} ${step === 2 ? (v2 ? 'A separate Node process checked five original orders and one Guardian test. All six matched.' : 'A separate Node process checked the original orders. All five matched.') : step === 1 && !v2 ? 'The archive contains outputs, not a source diff.' : ''}`)),
+      h('small',{},'Explanation inferred from recorded outputs, not an agent transcript. Select a case below to inspect the numbers.'));
     $('#caseNumber').textContent = `${pad(selected + 1)} / ${v2 && step === 2 ? '06' : '05'}`;
-    $('#detail').innerHTML = `<div class="inputs">${['Price','Units','Fee','Discount'].map((label, i) => `<div>${label}<strong>${cases[selected][i]}</strong></div>`).join('')}</div>
-      <div class="formula">${p} × ${u} + ${r.round} × ${f} − ${d} = ${expected}</div>
-      <div class="row">Expected <code>${expected}</code></div>
-      <div class="row">Before repair <code class="${delta ? 'bad' : ''}">${before}</code></div>
-      <div class="row">${step ? 'After repair' : 'Difference'} <code class="${step === 2 ? 'ok' : ''}">${step ? r.after[selected] : delta}</code></div>`;
+    $('#detail').replaceChildren(h('div',{class:'inputs'},['Price','Units','Fee','Discount'].map((label,i)=>h('div',{},label,h('strong',{},cases[selected][i])))),
+      h('div',{class:'formula'},`${p} × ${u} + ${r.round} × ${f} − ${d} = ${expected}`),
+      h('div',{class:'row'},'Expected ',h('code',{},expected)),h('div',{class:'row'},'Before repair ',h('code',{class:delta?'bad':''},before)),
+      h('div',{class:'row'},step?'After repair ':'Difference ',h('code',{class:step===2?'ok':''},step?r.after[selected]:delta)));
   }
 
   function render() {
@@ -298,18 +308,18 @@ function mount(run) {
     $('#scrub').setAttribute('aria-valuetext', names[step]);
     $('#back').disabled = step === 0;
     $('#forward').disabled = step === 2;
-    $('#play').innerHTML = timer ? 'Ⅱ　Pause' : '▶　Play';
+    $('#play').textContent = timer ? 'Ⅱ　Pause' : '▶　Play';
     if (selected === 5 && step !== 2) selected = r.detective.failingCase;
     $('#sixth').hidden = !v2;
     if (v2) $('#sixth').textContent = `Detective cited case ${pad(r.detective.failingCase + 1)}${step ? ` · Surgeon: ${r.surgeon.expression}` : ''}${step === 2 ? ' · Guardian approved and added case 06' : ''}`;
-    $('#checks tbody').innerHTML = r.expected.map((expected, i) => {
+    $('#checks tbody').replaceChildren(...r.expected.map((expected,i)=>{
       const bad = r.before[i] !== expected;
-      const result = step === 2 ? success : step ? (bad ? 'Changed' : 'Unchanged') : (bad ? '<span class="bad">Mismatch</span>' : 'Matched');
-      return `<tr class="${selected === i ? 'current' : ''}"><td><button aria-label="Inspect case ${i + 1}" aria-pressed="${selected === i}">${pad(i + 1)}</button></td><td>${expected}</td><td class="${bad ? 'bad' : ''}">${r.before[i]}</td><td>${step ? r.after[i] : '—'}</td><td>${result}</td></tr>`;
-    }).join('');
+      const result = step===2?success():step?(bad?'Changed':'Unchanged'):(bad?h('span',{class:'bad'},'Mismatch'):'Matched');
+      return h('tr',{class:selected===i?'current':''},h('td',{},h('button',{'aria-label':`Inspect case ${i+1}`,'aria-pressed':selected===i},pad(i+1))),h('td',{},expected),h('td',{class:bad?'bad':''},r.before[i]),h('td',{},step?r.after[i]:'—'),h('td',{},result));
+    }));
     $('#message').textContent = [`${5 - r.beforeCount} of 5 checks failed before repair`, 'Recorded changes · Source patch not exported', `${r.afterCount} of 5 verified · ${5 - r.beforeCount} mismatches resolved`][step];
     if (v2 && step === 2) {
-      $('#checks tbody').insertAdjacentHTML('beforeend', `<tr class="${selected === 5 ? 'current' : ''}"><td><button aria-label="Inspect Guardian case 6" aria-pressed="${selected === 5}">06</button></td><td>${r.guardian.expected}</td><td>—</td><td>${r.guardian.actual}</td><td>${success}</td></tr>`);
+      $('#checks tbody').append(h('tr',{class:selected===5?'current':''},h('td',{},h('button',{'aria-label':'Inspect Guardian case 6','aria-pressed':selected===5},'06')),h('td',{},r.guardian.expected),h('td',{},'—'),h('td',{},r.guardian.actual),h('td',{},success())));
       $('#message').textContent = `6 of 6 verified · ${5 - r.beforeCount} mismatches resolved · 1 extra case`;
     } else if (v2 && step === 1) $('#message').textContent = 'Recorded Surgeon proposal · matched the applied shop expression';
     detail();

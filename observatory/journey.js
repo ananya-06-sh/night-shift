@@ -1,3 +1,10 @@
+// Build DOM nodes without interpreting execution data as HTML.
+function h(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+  node.append(...children.flat(Infinity).map(value => value instanceof Node ? value : String(value)));
+  return node;
+}
 const $ = selector => document.querySelector(selector);
 export const pages = { configure:'Configure sample', confirm:'Before you run', running:'Live rehearsal', history:'Previous results', review:'Repair review', brief:'Morning Brief' };
 const faults = ['Inputs added together','Discount added instead of subtracted','One unit missing','Order fee charged per unit','Order fee omitted','Discount multiplied with fee'];
@@ -100,19 +107,21 @@ export function samplePDF(run) {
   return `${pdf}${xref}trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n${pdf.length}\n%%EOF\n`;
 }
 
+function table(headers, rows) {
+  return h('div',{class:'scroll'},h('table',{},h('thead',{},h('tr',{},headers.map(v=>h('th',{},v)))),h('tbody',{},rows.map(row=>h('tr',{},row.map(v=>h('td',{},v)))))));
+}
+
 function displayResult(run, report) {
   const { explanation, agents, checks, proof } = describe(run);
   const verified = run.status === 'verified';
   const time = `${((run.ended - run.started) / 1000).toFixed(1)} seconds`;
-  $('#sampleBody').innerHTML = `<div class="edition">${report ? 'Executive summary' : 'Controlled shop'} / ${time}</div>
-    <h2>${title(run)}</h2><p class="${verified ? 'ok' : ''}">${verdict(run)} · ${proof}</p>
-    <h3>What failed</h3><p>${explanation} The correct total is price × units + ${run.fault} × fee − discount.</p>
-    <h3>Agent contributions</h3><dl>${agents.map(([name,text]) => `<dt>${name}</dt><dd>${text}</dd>`).join('')}</dl>
-    <h3>Independent verification</h3><p>${proof} Order six, when present, is Guardian’s additional test.</p>
-    ${checks.length ? `<div class="scroll"><table><thead><tr><th>Order</th><th>Price, units, fee, discount</th><th>Expected</th><th>Before</th><th>After</th></tr></thead><tbody>${checks.map(row => `<tr>${row.map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}
-    <h3>Outstanding issues</h3><p>${verified ? 'No failed checks remain in this sample.' : outcomes[run.status]} This is a disposable shop, not a test of production software.</p>`;
-  $('#sampleActions').innerHTML = report ? '<a href="#review">← Back to review</a><button id="printSample" class="primary">Print / Save as PDF</button><a id="pdfFile" download="sample-brief.pdf">Save PDF ↓</a><a id="sampleFile" download="sample-brief.md">Download Markdown ↓</a>' :
-    '<a href="#history">← Back to results</a><a href="#brief" class="cta">Next: Morning Brief →</a><a href="#configure">Configure another sample</a>';
+  $('#sampleBody').replaceChildren(h('div',{class:'edition'},`${report?'Executive summary':'Controlled shop'} / ${time}`),
+    h('h2',{},title(run)),h('p',{class:verified?'ok':''},`${verdict(run)} · ${proof}`),h('h3',{},'What failed'),h('p',{},`${explanation} The correct total is price × units + ${run.fault} × fee − discount.`),
+    h('h3',{},'Agent contributions'),h('dl',{},agents.flatMap(([name,text])=>[h('dt',{},name),h('dd',{},text)])),
+    h('h3',{},'Independent verification'),h('p',{},`${proof} Order six, when present, is Guardian’s additional test.`),
+    ...(checks.length?[table(['Order','Price, units, fee, discount','Expected','Before','After'],checks)]:[]),
+    h('h3',{},'Outstanding issues'),h('p',{},`${verified?'No failed checks remain in this sample.':outcomes[run.status]} This is a disposable shop, not a test of production software.`));
+  $('#sampleActions').replaceChildren(...(report?[h('a',{href:'#review'},'← Back to review'),h('button',{id:'printSample',class:'primary'},'Print / Save as PDF'),h('a',{id:'pdfFile',download:'sample-brief.pdf'},'Save PDF ↓'),h('a',{id:'sampleFile',download:'sample-brief.md'},'Download Markdown ↓')]:[h('a',{href:'#history'},'← Back to results'),h('a',{href:'#brief',class:'cta'},'Next: Morning Brief →'),h('a',{href:'#configure'},'Configure another sample')]));
   if (report) {
     $('#pdfFile').href = URL.createObjectURL(new Blob([samplePDF(run)], { type:'application/pdf' }));
     $('#printSample').onclick = () => window.print();
@@ -127,18 +136,18 @@ export function journey(cases, archiveDate, version) {
   });
   const setRun = id => sessionStorage.setItem('selectedSample', id);
   const selected = () => sessionStorage.getItem('selectedSample');
-  const archive = $('.archive').innerHTML;
+  const archive = [...$('.archive').childNodes].map(node=>node.cloneNode(true));
   const notice = text => { $('#notice').textContent = text; };
   const fault = () => Number($('#fault').value);
   const faultSelect = $('#fault');
-  faultSelect.innerHTML = faults.map((name,i) => `<option value="${i + 1}">${name}</option>`).join('');
+  faultSelect.replaceChildren(...faults.map((name,i)=>h('option',{value:i+1},name)));
   faultSelect.value = sessionStorage.getItem('sampleFault') || '2';
   if (!fault()) faultSelect.value = '2';
   faultSelect.onchange = () => {
     const k = fault();
     sessionStorage.setItem('sampleFault', String(k));
     $('#faultInfo').textContent = `Correct rule: price × units + ${k} × fee − discount. Five fixed orders cover ordinary purchases, zeros, zero units, many units and a zero fee.`;
-    $('#testPlan').innerHTML = `<div class="scroll"><table><thead><tr><th>Price</th><th>Units</th><th>Fee</th><th>Discount</th><th>Expected</th></tr></thead><tbody>${cases.map(([p,u,f,d]) => `<tr><td>${p}</td><td>${u}</td><td>${f}</td><td>${d}</td><td>${p*u+k*f-d}</td></tr>`).join('')}</tbody></table></div>`;
+    $('#testPlan').replaceChildren(table(['Price','Units','Fee','Discount','Expected'],cases.map(([p,u,f,d])=>[p,u,f,d,p*u+k*f-d])));
   };
   faultSelect.onchange();
   function failure(error) {
@@ -175,7 +184,7 @@ export function journey(cases, archiveDate, version) {
       if (version !== revision) return;
       const active = history.find(isActive);
       if (view === 'history') {
-        $('#saved').innerHTML = history.map((run, i) => `<button class="historyLink" data-index="${i}">${title(run)} · ${stamp(run.started)} <span>${verdict(run)} →</span></button>`).join('');
+        $('#saved').replaceChildren(...history.map((run,i)=>h('button',{class:'historyLink','data-index':i},`${title(run)} · ${stamp(run.started)} `,h('span',{},`${verdict(run)} →`))));
         $('#saved').onclick = e => {
           const button = e.target.closest('button');
           if (!button) return;
@@ -183,7 +192,7 @@ export function journey(cases, archiveDate, version) {
           setRun(run.id);
           location.hash = resultPath(run);
         };
-        if (active) poll = setTimeout(() => refresh(version), 2500);
+        if (active) poll = setTimeout(() => { void refresh(version); }, 2500);
         return;
       }
       if (view === 'configure') {
@@ -202,14 +211,14 @@ export function journey(cases, archiveDate, version) {
         if (view !== 'running') { location.replace('#running'); return; }
         notice('');
         $('#progressTitle').textContent = title(run);
-        $('#steps').innerHTML = stages.map((name,i) => `<li class="${run.stage === i ? 'now' : ''}">${name}<b>${i < run.stage ? (i === 3 ? 'Returned' : 'Complete') : i === run.stage ? 'In progress' : 'Pending'}</b></li>`).join('');
-        poll = setTimeout(() => refresh(version), 900);
+        $('#steps').replaceChildren(...stages.map((name,i)=>h('li',{class:run.stage===i?'now':''},name,h('b',{},i<run.stage?(i===3?'Returned':'Complete'):i===run.stage?'In progress':'Pending'))));
+        poll = setTimeout(() => { void refresh(version); }, 900);
       } else if (view === 'running') location.replace('#review');
       else displayResult(run, view === 'brief');
     } catch (error) {
       if (version !== revision) return;
       failure(error);
-      if (view === 'running') poll = setTimeout(() => refresh(version), 4000);
+      if (view === 'running') poll = setTimeout(() => { void refresh(version); }, 4000);
     }
   }
   function route(next) {
@@ -219,7 +228,7 @@ export function journey(cases, archiveDate, version) {
     const sample = Object.hasOwn(pages, view);
     $('#journey').hidden = !sample;
     $('#dates').textContent = sample ? 'Controlled checkout · Local session' : archiveDate;
-    $('.archive').innerHTML = !sample ? archive : view === 'history' ? 'Samples + both archives' : 'Sample / v2';
+    $('.archive').replaceChildren(...(!sample?archive.map(node=>node.cloneNode(true)):[view==='history'?'Samples + both archives':'Sample / v2']));
     const chosen = selected() && ['review','brief'].includes(view);
     $('#brief').href = chosen ? '#brief' : '#report';
     $('#brief').title = chosen ? 'Morning Brief for the selected sample' : `Morning Brief for the v${version} archive`;
@@ -243,7 +252,7 @@ export function journey(cases, archiveDate, version) {
       $('#confirmChoice').textContent = `Selected sample: ${faults[pending.fault - 1]}. Confirmation valid for two minutes.`;
     } else {
       pending = undefined;
-      refresh(revision);
+      void refresh(revision);
     }
   }
   return { route };

@@ -54,7 +54,7 @@ h1,h2,h3 { line-height:1; letter-spacing:-.06em; font-weight:800 }
 #dial:active { cursor:grabbing }
 #dial:focus-visible { outline:4px dashed var(--red); outline-offset:7px }
 #dialHelp { justify-content:center; gap:17px; margin-top:-7px; text-transform:uppercase; font-weight:600 }
-#dialHelp button { width:38px; border-radius:50%; height:38px; font:22px Arial; padding:0 }
+#dialHelp button { width:38px; border-radius:50%; height:38px; font:22px Arial,sans-serif; padding:0 }
 .heading { margin:44px 0 30px }
 .heading h1 { font-size:clamp(46px,6vw,92px); margin-bottom:16px }
 [data-view=overview] .heading { display:none }
@@ -107,7 +107,7 @@ section:not(#opening) a:hover,footer a:hover { color:var(--ink) }
 /* Repair studio */
 .pager,.transport { gap:5px }
 .pager span { margin-right:12px; font:14px var(--mono) }
-.pager button { width:36px; font:26px/1 Arial; padding-bottom:4px }
+.pager button { width:36px; font:26px/1 Arial,sans-serif; padding-bottom:4px }
 .split { display:grid; grid-template-columns:minmax(0,2.1fr) minmax(320px,1fr); border-block:1px solid }
 .work { min-width:0; padding:14px 24px 0 0 }
 #stages { gap:9px }
